@@ -6,6 +6,36 @@
 <header><small>✦ &nbsp; MADE BY KYLE</small></header>
 <div class="scene" id="scene"><canvas id="world" aria-label="Interactive three-dimensional modern Christmas living room"></canvas><div id="ornamentHits"></div><button id="secretHit" aria-label="Decorative bell"></button><div id="secretMessage" hidden>namamasko po boseng</div><button id="phoneHit" aria-label="Zoom into phone"></button><video id="phoneVideo" playsinline preload="metadata" hidden src="phone-video.mp4"></video><button id="phoneExit" aria-label="Close phone video" hidden>×</button><div id="shafts" aria-hidden="true"></div><div id="halos" aria-hidden="true"></div><button class="gift" id="gift" aria-label="Open Christmas present"></button></div><div class="hint" id="hint">✦ &nbsp; TAP THE PRESENT TO OPEN · DRAG TO LOOK AROUND &nbsp; ✦</div></main><div id="magic" aria-hidden="true"></div>
 <dialog id="reveal" aria-label="Christmas video"><div class="screen"></div><button id="exitVideo" aria-label="Close video">×</button></dialog>
+<div id="loadingScreen" role="dialog" aria-modal="true" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
+<div class="loading-card">
+<div class="loading-sparkle" aria-hidden="true">✦</div>
+<h1 id="loadingTitle">Preparing your Christmas room</h1>
+<p id="loadingMessage" aria-live="polite">Loading the room and phone video…</p>
+<div class="loading-track" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadingProgress"></div></div>
+<p id="loadingPercent">0%</p>
+<p id="loadingError" role="alert" hidden></p>
+<button id="loadingRetry" type="button" hidden>Retry loading</button>
+<button id="loadingContinue" type="button" hidden>Continue without the phone video</button>
+</div>
+</div>
+<style>
+#loadingScreen{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 38%,#30291f 0%,#17151b 58%,#0d0b10 100%);color:#fff1d8;opacity:1;transition:opacity .45s ease}
+#loadingScreen[hidden]{display:none}
+#loadingScreen.is-ready{opacity:0;pointer-events:none}
+.loading-card{width:min(440px,100%);text-align:center;padding:32px 26px;border:1px solid #a58a63;border-radius:16px;background:#211b18ed;box-shadow:0 18px 70px #0008}
+.loading-sparkle{color:#e7bc76;font-size:30px;animation:loadingGlow 1.8s ease-in-out infinite}
+#loadingTitle{font:500 clamp(26px,6vw,36px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:12px 0}
+#loadingMessage,#loadingPercent,#loadingError{font:14px/1.5 system-ui,sans-serif;color:#e5d8c4}
+.loading-track{height:8px;margin:22px 0 8px;border-radius:8px;background:#514537;overflow:hidden}
+#loadingProgress{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#c29450,#ffe0a0);transition:width .18s ease}
+#loadingPercent{margin:0;color:#d3b78c;font-size:12px}
+#loadingError{margin:16px 0;color:#ffd2c6}
+#loadingRetry,#loadingContinue{margin:8px 5px 0;padding:10px 15px;border:1px solid #b29874;border-radius:22px;background:#30261d;color:#fff0d6;font:600 13px system-ui,sans-serif;cursor:pointer}
+#loadingRetry:hover,#loadingContinue:hover{background:#473828}
+#loadingRetry:focus-visible,#loadingContinue:focus-visible{outline:2px solid #ffe0a5;outline-offset:3px}
+@keyframes loadingGlow{50%{opacity:.55;transform:scale(.92)}}
+@media(prefers-reduced-motion:reduce){#loadingScreen,.loading-sparkle,#loadingProgress{transition:none;animation:none}}
+</style>
 <style>
 .sound{position:absolute;right:16px;top:16px;z-index:5;background:#573a2c;color:#ffe1a6;border:1px solid #b3885f;border-radius:24px;padding:9px 14px;cursor:pointer}
 .scene{width:min(1000px,100%);height:clamp(300px,52vw,560px);touch-action:pan-y}
@@ -472,12 +502,12 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 phoneHit.onclick=()=>{
 if(phoneTarget)return;phoneTarget=1;phoneHit.hidden=true;clearTimeout(phoneTimer);
-phoneTimer=setTimeout(async()=>{
+phoneVideo.currentTime=0;phoneVideo.muted=true;
+const playRequest=phoneVideo.play();
+if(playRequest)playRequest.catch(e=>{if(phoneTarget)console.error('Phone video playback failed:',e.message)});
+phoneTimer=setTimeout(()=>{
 if(!phoneTarget)return;
-phoneExit.hidden=false;
-try{phoneVideo.currentTime=0;await phoneVideo.play()}catch(e){
-console.warn('Local video playback failed:',e.message);
-}
+phoneVideo.muted=false;phoneExit.hidden=false;
 },motionReduced?30:900);
 };
 function closePhone(){
@@ -745,6 +775,122 @@ let data=e.data;try{if(typeof data==='string')data=JSON.parse(data)}catch{return
 if((data?.event==='onStateChange'&&data.info===0)||(data?.event==='infoDelivery'&&data.info?.playerState===0))
 body.textContent='Video finished. Press × to return to the room.';
 });
+})();
+</script>
+<script>
+(()=>{
+const screen=document.getElementById('loadingScreen');
+const title=document.getElementById('loadingTitle');
+const message=document.getElementById('loadingMessage');
+const progress=document.getElementById('loadingProgress');
+const track=screen.querySelector('[role="progressbar"]');
+const percent=document.getElementById('loadingPercent');
+const error=document.getElementById('loadingError');
+const retry=document.getElementById('loadingRetry');
+const continueButton=document.getElementById('loadingContinue');
+const video=document.getElementById('phoneVideo');
+const phoneHit=document.getElementById('phoneHit');
+let videoUrl=null,loading=false;
+
+function setProgress(value,text){
+const safeValue=Math.max(0,Math.min(100,Math.round(value)));
+progress.style.width=safeValue+'%';
+track.setAttribute('aria-valuenow',String(safeValue));
+percent.textContent=safeValue+'%';
+message.textContent=text;
+}
+
+function enterRoom(){
+screen.setAttribute('aria-hidden','true');
+document.body.setAttribute('aria-busy','false');
+screen.classList.add('is-ready');
+setTimeout(()=>{screen.hidden=true},500);
+}
+
+async function preloadPhoneVideo(){
+video.pause();
+video.preload='none';
+video.removeAttribute('src');
+video.load();
+if(videoUrl){URL.revokeObjectURL(videoUrl);videoUrl=null}
+
+setProgress(2,'Loading the phone video before you enter…');
+const response=await fetch(new URL('phone-video.mp4',location.href),{cache:'force-cache'});
+if(!response.ok)throw new Error('phone-video.mp4 returned HTTP '+response.status);
+
+const total=Number(response.headers.get('content-length'))||0;
+const chunks=[];
+let loaded=0;
+if(response.body&&response.body.getReader){
+const reader=response.body.getReader();
+while(true){
+const result=await reader.read();
+if(result.done)break;
+chunks.push(result.value);loaded+=result.value.byteLength;
+setProgress(total?5+(loaded/total)*80:5,'Downloading phone video ('+Math.round(loaded/1024)+' KB)…');
+}
+}else{
+const blob=await response.blob();
+chunks.push(blob);loaded=blob.size;
+setProgress(85,'Preparing the phone video…');
+}
+
+const blob=new Blob(chunks,{type:response.headers.get('content-type')||'video/mp4'});
+if(!blob.size)throw new Error('phone-video.mp4 is empty');
+videoUrl=URL.createObjectURL(blob);
+video.preload='auto';
+await new Promise((resolve,reject)=>{
+let timeout=setTimeout(()=>finish(new Error('Timed out preparing phone-video.mp4')),30000);
+function cleanup(){clearTimeout(timeout);video.removeEventListener('canplay',onCanPlay);video.removeEventListener('error',onError)}
+function finish(result){cleanup();result instanceof Error?reject(result):resolve()}
+function onCanPlay(){finish()}
+function onError(){finish(new Error('The browser could not decode phone-video.mp4'))}
+video.addEventListener('canplay',onCanPlay);
+video.addEventListener('error',onError);
+video.src=videoUrl;
+video.load();
+if(video.readyState>=3)finish();
+});
+if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error('The phone video has no valid duration');
+setProgress(94,'Finishing the room setup…');
+}
+
+async function startLoading(){
+if(loading)return;
+loading=true;
+screen.hidden=false;screen.classList.remove('is-ready');screen.removeAttribute('aria-hidden');
+document.body.setAttribute('aria-busy','true');
+title.textContent='Preparing your Christmas room';
+error.hidden=true;retry.hidden=true;continueButton.hidden=true;
+try{
+await preloadPhoneVideo();
+if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+setProgress(100,'Everything is ready. Enjoy the room!');
+enterRoom();
+}catch(e){
+console.error('Could not prepare the Christmas room:',e);
+title.textContent='The room could not finish loading';
+message.textContent='Check your connection and try again. The phone video must load before you enter.';
+percent.textContent='';
+progress.style.width='0';
+track.setAttribute('aria-valuenow','0');
+error.textContent=e.message;
+error.hidden=false;retry.hidden=false;continueButton.hidden=false;
+}
+finally{loading=false}
+}
+
+retry.addEventListener('click',startLoading);
+continueButton.addEventListener('click',()=>{
+phoneHit.hidden=true;
+enterRoom();
+});
+for(const origin of ['https://www.youtube.com','https://i.ytimg.com']){
+const link=document.createElement('link');link.rel='preconnect';link.href=origin;link.crossOrigin='anonymous';document.head.append(link);
+}
+document.body.setAttribute('aria-busy','true');
+startLoading();
 })();
 </script>
 </body></html>
