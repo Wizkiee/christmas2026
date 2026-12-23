@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Midnight Christmas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101e30;color:#fff;font-family:system-ui,sans-serif;min-height:100vh;overflow-x:hidden}main{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#345374 0%,#192e48 43%,#0c1729 85%)}header{text-align:center;z-index:2;padding:28px 16px 0}small{letter-spacing:.32em;color:#f3cb84;font-size:11px;font-weight:700}h1{font-family:Georgia,serif;font-size:clamp(38px,7vw,82px);line-height:1.05;font-weight:500;margin:12px 0 0;letter-spacing:-.055em}p{color:#c7d8ea;margin:12px 0;font-size:clamp(14px,2vw,18px)}.scene{width:min(850px,100%);position:relative;line-height:0;z-index:1}.scene svg{width:100%;height:auto;overflow:visible}.gift{position:absolute;left:50%;top:78%;transform:translate(-50%,-50%);width:15%;aspect-ratio:1.15;border:0;background:none;cursor:pointer;padding:0;filter:drop-shadow(0 8px 10px #14273c88)}.gift svg{overflow:visible}.lid{transform-origin:50% 40%;transition:transform .65s cubic-bezier(.2,.8,.2,1)}.gift:hover .lid{transform:translateY(-5px)}.gift.open .lid{transform:translate(-18px,-62px) rotate(-24deg)}.gift:focus-visible,button:focus-visible{outline:3px solid #ffe19c;outline-offset:5px}.hint{z-index:2;text-align:center;margin:0 0 30px;color:#f5d394;font-size:13px;letter-spacing:.12em}.snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}.flake{position:absolute;top:-15px;background:#e4f1ff;border-radius:50%;animation:fall linear infinite;opacity:.7}@keyframes fall{to{transform:translate(65px,110vh)}}.star{filter:drop-shadow(0 0 12px #ffd777);animation:glow 3s ease-in-out infinite}@keyframes glow{50%{opacity:.72}}dialog{border:1px solid #496581;border-radius:20px;background:#14273b;color:white;width:min(620px,92vw);padding:18px;box-shadow:0 20px 90px #0008}dialog::backdrop{background:#07101cbb;backdrop-filter:blur(5px)}.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.panelhead strong{font-family:Georgia,serif;font-size:22px}button.action{background:#f3cb84;color:#192536;border:0;border-radius:20px;padding:9px 16px;cursor:pointer;font-weight:650}.screen{aspect-ratio:16/9;background:#071321;border-radius:10px;overflow:hidden;display:grid;place-items:center}.screen video,.screen canvas{width:100%;height:100%;object-fit:contain}.controls{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;color:#b8cce0}.controls label{cursor:pointer;text-decoration:underline}input[type=file]{display:none}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head><body><main><div id="objectiveMarker" hidden aria-hidden="true"><span id="objectiveLabel"></span></div><div id="gestureCoach" hidden aria-hidden="true"><span class="direction" id="lookLeft">← LEFT</span><svg class="finger" viewBox="0 0 32 38"><path d="M11 19V5c0-4 6-4 6 0v10l3-2 8 3c3 2 3 5 2 9l-3 10H13l-9-12c-3-5 2-8 6-4l2 2Z"/></svg><span class="direction" id="lookRight">RIGHT →</span></div><aside id="guide" aria-live="polite"><div class="guidebox"><div class="guidehead"><span>✦ &nbsp; Tutorial</span><span id="guideCount"></span></div><div id="guideTitle"></div><div id="guideText"></div><div id="swipeHint"><span>‹</span><small>SWIPE</small><span>›</span></div><div id="guidePips"></div></div></aside>
+<header><small>✦ &nbsp; MADE BY KYLE</small></header>
+<div class="scene" id="scene"><canvas id="world" aria-label="Interactive three-dimensional modern Christmas living room"></canvas><div id="ornamentHits"></div><button id="secretHit" aria-label="Decorative bell"></button><div id="secretMessage" hidden>namamasko po boseng</div><button id="phoneHit" aria-label="Zoom into phone"></button><video id="phoneVideo" playsinline preload="metadata" hidden src="phone-video.mp4"></video><button id="phoneExit" aria-label="Close phone video" hidden>×</button><div id="shafts" aria-hidden="true"></div><div id="halos" aria-hidden="true"></div><button class="gift" id="gift" aria-label="Open Christmas present"></button></div><div class="hint" id="hint">✦ &nbsp; TAP THE PRESENT TO OPEN · DRAG TO LOOK AROUND &nbsp; ✦</div></main><div id="magic" aria-hidden="true"></div>
+<dialog id="reveal" aria-label="Christmas video"><div class="screen"></div><button id="exitVideo" aria-label="Close video">×</button></dialog>
+<style>
+.sound{position:absolute;right:16px;top:16px;z-index:5;background:#573a2c;color:#ffe1a6;border:1px solid #b3885f;border-radius:24px;padding:9px 14px;cursor:pointer}
+.scene{width:min(1000px,100%);height:clamp(300px,52vw,560px);touch-action:pan-y}
+#world{width:100%;height:100%;display:block}
+.gift{width:15%;height:22%;top:79%;background:transparent;filter:none;border-radius:12px}
+.gift:hover{background:#ffffff0b}
+
+body,main{background:#a99a87;height:100vh;height:100dvh;overflow:hidden}
+main{display:block}
+.scene{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
+header{position:absolute;left:20px;top:20px;padding:8px 12px;z-index:3;background:#372b23a8;border-radius:20px;pointer-events:none}
+.hint{position:absolute;z-index:3;bottom:18px;left:50%;transform:translateX(-50%);margin:0;background:#372b23b8;border-radius:20px;padding:10px 16px;width:max-content;max-width:95%;font-size:11px}
+.sound{z-index:5}
+body,main{background:#100e13}
+.scene:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 42%,#09071175 100%);z-index:1}
+.gift{z-index:2}
+#halos{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.halo{position:absolute;width:42px;height:42px;transform:translate(-50%,-50%);border-radius:50%;mix-blend-mode:screen;filter:blur(2px)}
+
+#reveal{position:fixed;inset:auto;margin:0;width:min(460px,88vw);max-width:none;max-height:85vh;overflow:auto;z-index:20;background:#17151eea;border:1px solid #e5b86d88;box-shadow:0 0 35px #f7b64c44,0 16px 55px #0009;transform-origin:bottom center}
+#reveal[open]{animation:rise .75s cubic-bezier(.18,.75,.25,1) both, hoverFloat 3s .8s ease-in-out infinite}
+@keyframes hoverFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes rise{from{opacity:0;transform:translate(var(--rise-x,0px),var(--rise-y,70px)) scale(.12)}to{opacity:1;transform:translate(0,0) scale(1)}}
+#reveal .screen{background:#0c1220}
+#magic{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:15}
+.beam{position:absolute;width:180px;height:300px;transform:translate(-50%,-100%);background:conic-gradient(from 155deg at 50% 100%,transparent 0deg,#ffc45c77 13deg,#fff4baaa 23deg,#ffc45c55 32deg,transparent 48deg);filter:blur(8px);animation:beamFade 1.8s ease-out forwards}
+@keyframes beamFade{0%{opacity:0;scale:.5}20%{opacity:1;scale:1.2}100%{opacity:0;scale:1.5}}
+.confetti{position:absolute;width:8px;height:13px;border-radius:2px;animation:burst var(--dur) cubic-bezier(.12,.65,.42,1) forwards}
+@keyframes burst{0%{opacity:1;transform:translate(0,0) rotate(0)}55%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(400deg)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 180px)) rotate(800deg)}}
+
+.gather{position:fixed;pointer-events:none;z-index:14;border-radius:50%;width:140px;height:90px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#fff7bd 0%,#ffbb4999 22%,#ff8c192f 48%,transparent 72%);mix-blend-mode:screen;animation:gatherLight 1.65s ease-in forwards}
+@keyframes gatherLight{0%{opacity:.08;scale:.3}30%{opacity:.55;scale:.65}55%{opacity:.4;scale:.8}90%{opacity:1;scale:2}100%{opacity:0;scale:2.8}}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:19;background:radial-gradient(ellipse at center,#fff4cb88,transparent 72%);animation:flashOut .65s ease-out forwards}
+@keyframes flashOut{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+
+.screen iframe{width:100%;height:100%;border:0}
+.waiting{font:600 14px system-ui;color:#ffe0a1;letter-spacing:.08em;text-align:center;text-shadow:0 0 20px #ffb842}
+.watchlink{color:#f3cb84}
+
+#reveal{width:min(340px,86vw,62vh);padding:0;border:0;border-radius:0;background:#080808;box-shadow:none;overflow:hidden;max-height:none}
+#reveal .screen{aspect-ratio:1/1;border-radius:0;background:#080808}
+#reveal .screen iframe{width:100%;height:100%;border:0;display:block}
+#exitVideo{position:absolute;right:7px;top:7px;z-index:5;width:30px;height:30px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:50%;background:#111c;color:white;font:24px/1 system-ui;cursor:pointer;padding:0}
+#exitVideo:hover{background:#333}
+
+#motionToggle{position:absolute;left:16px;bottom:18px;z-index:5;border:1px solid #bda88a66;background:#241c18bd;color:#f4dfba;border-radius:20px;padding:7px 11px;cursor:pointer;font-size:11px}
+#shafts{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;mix-blend-mode:screen}
+.shaft{position:absolute;width:120px;height:200px;transform-origin:top center;filter:blur(12px);background:linear-gradient(to bottom,#ffd28440,transparent 85%);clip-path:polygon(48% 0,52% 0,100% 100%,0 100%)}
+.reduce-motion *, .reduce-motion *:before,.reduce-motion *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+header,.hint{display:none!important}
+
+#phoneHit{position:absolute;z-index:4;border:0;background:transparent;cursor:zoom-in;border-radius:12px;transform:translate(-50%,-50%)}
+#phoneHit:focus-visible{outline:2px solid #ffd48a}
+#phonePlayer{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);height:78vh;width:42.45vh;background:#111}
+#phonePlayer[hidden],#phoneHit[hidden]{display:none}
+#phonePlayer iframe{width:100%;height:100%;border:0}
+#phoneExit{position:absolute;right:5px;top:5px;z-index:2;border:0;border-radius:50%;background:#111c;color:white;width:30px;height:30px;cursor:pointer;font-size:22px}
+#phoneExit{position:fixed;left:calc(50% + 21vh - 34px);top:calc(50% - 39vh + 7px);z-index:26}
+#phoneExit[hidden]{display:none}
+
+#guide{position:fixed;z-index:30;top:clamp(12px,3vh,32px);left:50%;transform:translateX(-50%);width:min(390px,88vw);pointer-events:none;color:#fff1d0;font-family:system-ui,sans-serif;filter:drop-shadow(0 5px 9px #0009)}
+#guide[hidden]{display:none}
+.guidebox{position:relative;background:linear-gradient(150deg,#322619f5,#17151bf5);border:2px solid #d3a55e;border-radius:7px;padding:12px 16px 14px;box-shadow:inset 0 0 0 2px #382b1b,inset 0 0 20px #ad792425}
+.guidebox:after{content:"";position:absolute;bottom:-10px;left:25px;width:14px;height:14px;background:#211a1b;border-right:2px solid #d3a55e;border-bottom:2px solid #d3a55e;transform:rotate(45deg)}
+.guidehead{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e7b96d;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+#guideTitle{font-size:clamp(16px,3vw,21px);font-weight:850;line-height:1.2;margin:7px 0 3px;color:#ffe1a0}
+#guideText{font-size:clamp(12px,2.4vw,15px);line-height:1.4;color:#f0e5d2}
+#guidePips{display:flex;gap:4px;margin-top:9px}
+#guidePips i{height:3px;flex:1;background:#6b5841;border-radius:2px}
+#guidePips i.done{background:#f3c978;box-shadow:0 0 6px #ffc76c88}
+#guide.pulse .guidebox{animation:guideIn .28s ease-out}
+@keyframes guideIn{from{opacity:.35;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.guideTarget{outline:2px solid #ffd480!important;box-shadow:0 0 20px #ffca6788!important}
+
+/* Touch targets and safe-area aware controls */
+#phoneHit,.gift{touch-action:manipulation;min-width:44px;min-height:44px}
+#exitVideo,#phoneExit{min-width:44px;min-height:44px;touch-action:manipulation}
+#exitVideo{right:5px;top:5px}
+#phoneExit{left:calc(50% + 21.2vh - 48px);top:calc(50% - 39vh + 4px)}
+#guide{top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 24px)}
+@media(max-width:700px),(pointer:coarse){
+html,body{width:100%;overscroll-behavior:none}
+main,.scene{height:100vh;height:100dvh;min-height:0}
+.scene,#world{touch-action:none}
+.guidebox{padding:9px 12px 10px}
+#guide{width:min(330px,calc(100vw - 24px))}
+#guideTitle{margin:4px 0 2px;font-size:17px}
+#guideText{font-size:13px;line-height:1.3}
+#guidePips{margin-top:6px}
+#reveal{width:min(340px,86vw,62dvh)}
+#phoneExit{left:calc(50% + 21.2dvh - 46px);top:calc(50% - 39dvh + 4px)}
+}
+@media(max-height:480px){
+.guidebox{padding:6px 10px}#guideTitle{margin:2px 0;font-size:15px}
+#guideText{font-size:12px}#guidePips{margin-top:4px}
+}
+
+#ornamentHits{position:absolute;inset:0;z-index:3;pointer-events:none}
+.ornamentHit,#secretHit{position:absolute;transform:translate(-50%,-50%);width:clamp(28px,5vh,42px);height:clamp(28px,5vh,42px);border:0;border-radius:50%;background:transparent;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.ornamentHit:hover,#secretHit:hover,.ornamentHit:focus-visible,#secretHit:focus-visible{outline:2px solid #ffd582;box-shadow:0 0 15px #ffd58288}
+#secretHit{z-index:3;position:absolute;width:44px;height:44px}
+#secretMessage{position:fixed;z-index:32;transform:translate(-50%,-100%);padding:10px 15px;border:2px solid #d6aa60;border-radius:7px;background:#2b211a;color:#ffe1a3;font-weight:800;white-space:nowrap;pointer-events:none;box-shadow:0 4px 18px #0009;animation:secretPop .3s ease-out}
+#secretMessage[hidden]{display:none}
+@keyframes secretPop{from{opacity:0;scale:.7}to{opacity:1;scale:1}}
+#swipeHint{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;color:#ffd78e;font-size:20px;font-weight:900}
+#swipeHint[hidden]{display:none}
+#swipeHint span{display:inline-block;animation:swipeCue 1.4s ease-in-out infinite}
+#swipeHint span:first-child{animation-delay:.7s}
+#swipeHint small{font:700 10px system-ui;letter-spacing:.12em;color:#e4c590}
+@keyframes swipeCue{0%,100%{opacity:.45;transform:translateX(0)}50%{opacity:1;transform:translateX(5px)}}
+
+#objectiveMarker{position:fixed;z-index:31;pointer-events:none;border:2px solid #ffcf78;border-radius:15px;box-shadow:0 0 0 2px #4c321b99,0 0 18px #ffbd5588,inset 0 0 14px #ffbd5533;animation:objectivePulse 1.4s ease-in-out infinite}
+#objectiveMarker[hidden],#gestureCoach[hidden]{display:none}
+#objectiveLabel{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;background:#302316;color:#ffe4aa;border:1px solid #d5a65f;border-radius:6px;padding:5px 9px;font:800 11px system-ui;letter-spacing:.08em;box-shadow:0 3px 9px #0008}
+#objectiveLabel:after{content:"";position:absolute;left:50%;bottom:-6px;width:9px;height:9px;background:#302316;border-right:1px solid #d5a65f;border-bottom:1px solid #d5a65f;transform:translateX(-50%) rotate(45deg)}
+#objectiveMarker.below #objectiveLabel{bottom:auto;top:calc(100% + 9px)}
+#objectiveMarker.below #objectiveLabel:after{top:-6px;bottom:auto;transform:translateX(-50%) rotate(225deg)}
+@keyframes objectivePulse{50%{box-shadow:0 0 0 3px #4c321b77,0 0 25px #ffbd55aa,inset 0 0 20px #ffbd5555}}
+#gestureCoach{position:fixed;z-index:29;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(260px,70vw);height:54px;border-radius:30px;background:#211a14d9;border:1px solid #d4a45c;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#ffd78e}
+#gestureCoach .direction{font:800 12px system-ui;opacity:.55}
+#gestureCoach .direction.done{opacity:1;color:#83e2b2}
+#gestureCoach .finger{position:absolute;left:50%;top:9px;width:31px;height:35px;fill:#ffe4af;stroke:#3b2919;stroke-width:1.5;animation:dragHand 2s ease-in-out infinite}
+@keyframes dragHand{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 48px))}75%{transform:translateX(calc(-50% + 48px))}}
+
+/* Interface finish */
+#guide{width:min(340px,calc(100vw - 28px));top:max(14px,env(safe-area-inset-top));filter:drop-shadow(0 3px 8px #0006)}
+.guidebox{background:#211b18ed;border:1px solid #a58a63;border-radius:12px;padding:12px 15px;box-shadow:inset 0 1px 0 #ffffff12}
+.guidebox:after{display:none}
+.guidehead{font-size:10px;letter-spacing:.12em;color:#d3b78c}
+#guideTitle{font-size:19px;font-weight:700;letter-spacing:-.025em;margin:5px 0 3px;color:#fff1d8}
+#guideText{font-size:14px;line-height:1.4;color:#e5d8c4}
+#guidePips{gap:5px;margin-top:9px}
+#guidePips i{height:2px;box-shadow:none}
+#guidePips i.done{box-shadow:none}
+#swipeHint{display:none!important}
+#objectiveMarker{border:1.5px solid #e7bc76;border-radius:12px;box-shadow:0 0 12px #e7bc7655;animation:objectiveSoft 1.8s ease-in-out infinite}
+@keyframes objectiveSoft{50%{box-shadow:0 0 20px #e7bc7788}}
+#objectiveLabel{font-size:10px;font-weight:700;letter-spacing:.06em;border-radius:8px;background:#251e19;border-color:#aa8b60}
+#gestureCoach{height:44px;width:min(230px,65vw);background:#221b17dc;border-color:#9b805e;bottom:max(18px,env(safe-area-inset-bottom))}
+#gestureCoach .finger{height:27px;width:24px;top:8px}
+#gestureCoach .direction{font-size:10px;letter-spacing:.04em}
+.halo{width:22px;height:22px;filter:blur(2px)}
+.shaft{opacity:.12!important;filter:blur(18px)}
+#exitVideo,#phoneExit{background:#211b18e8;border:1px solid #b29874;color:#fff0d6;font-size:21px}
+#exitVideo:focus-visible,#phoneExit:focus-visible{outline:2px solid #ffe0a5;outline-offset:2px}
+#reveal[open]{animation:rise .65s cubic-bezier(.2,.7,.2,1) both,hoverFloat 4s 1s ease-in-out infinite}
+@media(max-width:600px){
+#guide{width:min(310px,calc(100vw - 24px))}
+.guidebox{padding:9px 12px}
+#guideTitle{font-size:17px}
+#guideText{font-size:13px}
+#objectiveLabel{font-size:9px}
+}
+
+#guide .guidebox{position:relative}
+#guide .guidehead{position:absolute;right:12px;top:12px}
+#guide .guidehead span:first-child{display:none}
+#guideTitle{padding-right:42px;margin:0 0 3px}
+#guide .guidehead{font-size:10px;letter-spacing:.06em;color:#c6aa82}
+#guidePips{margin-top:8px}
+#gestureCoach{background:#211a16e8;border:1px solid #a48860;box-shadow:0 3px 12px #0005}
+#gestureCoach .direction{font-weight:700}
+#objectiveLabel{letter-spacing:.025em}
+#secretMessage{font-size:14px;font-weight:700;border-width:1px;border-radius:10px}
+@media(max-width:600px){
+#guide .guidebox{padding:10px 12px}
+#guide .guidehead{right:11px;top:11px}
+}
+</style>
+<script>
+const motionReduced=false;
+</script>
+<script>
+(()=>{
+const canvas=document.getElementById('world'),gl=canvas.getContext('webgl',{antialias:true,alpha:true});
+if(!gl){canvas.replaceWith(Object.assign(document.createElement('p'),{textContent:'Please enable WebGL to view the 3D scene.'}));return}
+const vs=`
+attribute vec3 p;attribute vec3 c;uniform float yaw;uniform float aspect;uniform float breathe;uniform mediump float foreground;uniform float phoneZoom;uniform float viewScale;varying mediump vec3 col;varying mediump vec3 world;
+void main(){
+vec3 eye=vec3(sin(breathe)*.008,2.5+sin(breathe*1.3)*.012,3.5);
+vec3 target=eye+vec3(sin(yaw),-.42,-cos(yaw));
+vec3 f=normalize(target-eye);vec3 r=normalize(cross(f,vec3(0.,1.,0.)));vec3 u=cross(r,f);
+vec3 d=p-eye;float z=dot(d,f);
+gl_Position=vec4(dot(d,r)*1.15/aspect*viewScale,dot(d,u)*1.15*viewScale,z*1.002-0.2,z);
+if(foreground>.5){float mobile=1.-smoothstep(.65,1.,aspect);float hs=1.-.22*mobile;
+vec3 local=vec3((p.x-.4)*hs+.4,(p.y+.2865)*hs-.2865,p.z)+vec3(sin(breathe)*.006-max(0.,.9-aspect)*.32,sin(breathe*1.3)*.008-.055*mobile,0.);gl_Position=vec4(local.x*1.15/aspect,local.y*1.15,local.z*1.002-.2,local.z);
+vec2 goal=vec2((p.x-.40)*1.56/.463/aspect,(p.y+.2865)*1.56/.463);
+gl_Position.xy=mix(gl_Position.xy,goal*local.z,phoneZoom);
+}
+col=c;world=p;
+}`;
+const fs=`precision mediump float;varying mediump vec3 col;varying mediump vec3 world;uniform float clock;uniform mediump float foreground;uniform float videoReady;uniform sampler2D phoneTexture;uniform float videoAspect;
+void main(){
+vec3 base=pow(max(col,vec3(0.)),vec3(2.2));
+vec3 ambient=vec3(.19,.18,.21);
+vec3 light=vec3(0.);
+vec3 lamp=vec3(0.,4.8,1.2);
+float dist=length(world-lamp);
+light+=vec3(1.,.67,.37)*1.35/(1.+dist*dist*.28);
+float ld=length(world-vec3(-2.45,2.32,-1.15));
+light+=vec3(1.,.64,.32)*.85/(1.+ld*ld*1.7);
+for(int i=0;i<12;i++){
+float fi=float(i);float y=.65+fi*.275;float a=fi*2.4;
+float rad=1.52-(y-.5)*.32;
+vec3 bulb=vec3(cos(a)*rad,y,sin(a)*rad);
+vec3 tint=mod(fi,3.)<1.?vec3(1.,.28,.07):mod(fi,3.)<2.?vec3(.12,.55,1.):vec3(.3,1.,.43);
+float pulse=.72+.28*sin(clock*2.4+fi*1.7);
+float d=length(world-bulb);
+light+=tint*pulse*(.48/(1.+d*d*9.));
+vec3 ray=normalize(world-vec3(0.,2.5,3.5));
+vec3 reflected=reflect(ray,vec3(0.,1.,0.));
+vec3 toBulb=bulb-world;
+float along=max(0.,dot(toBulb,reflected));
+float miss=length(toBulb-reflected*along);
+light+=tint*pow(max(0.,1.-miss*2.8),5.)*.38*(1.-smoothstep(.045,.13,abs(world.y)));
+
+}
+float floorMask=1.-smoothstep(.045,.13,abs(world.y));
+float treeShadow=1.-.62*exp(-dot(world.xz,world.xz)*.85)*floorMask;
+float giftShadow=1.-.65*exp(-dot(world.xz-vec2(0.,1.85),world.xz-vec2(0.,1.85))*3.)*floorMask;
+float firePulse=.82+.12*sin(clock*8.1)+.06*sin(clock*13.3);
+float fireDist=length(world-vec3(-4.6,.9,-3.0));
+light+=vec3(1.,.31,.075)*firePulse*1.1/(1.+fireDist*fireDist*1.8);
+vec3 result=base*(ambient+light)*treeShadow*giftShadow;
+result+=floorMask*vec3(.028,.012,.004)*exp(-length(world.xz)*1.1);
+float flame=1.-smoothstep(.22,.34,length((world-vec3(-4.6,.52,-2.56))*vec3(.25,1.,1.)));
+result+=vec3(.85,.20,.025)*flame;
+if(foreground>.5){
+if(videoReady>.5 && abs(world.z-.965)<.0005 && world.x>=.274 && world.x<=.526 && world.y>=-.518 && world.y<=-.055){
+vec2 uv=vec2((world.x-.274)/.252,(world.y+.518)/.463);
+float screenAspect=.252/.463;
+if(videoAspect>screenAspect){float f=screenAspect/videoAspect;uv.y=(uv.y-.5)/f+.5;}
+else{float f=videoAspect/screenAspect;uv.x=(uv.x-.5)/f+.5;}
+if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)gl_FragColor=vec4(0.,0.,0.,1.);
+else gl_FragColor=texture2D(phoneTexture,uv);return;
+}
+gl_FragColor=vec4(pow(base*1.15,vec3(1./2.2)),1.);return;
+}
+gl_FragColor=vec4(pow(result,vec3(1./2.2)),1.);
+}`;
+function shader(t,src){let v=gl.createShader(t);gl.shaderSource(v,src);gl.compileShader(v);if(!gl.getShaderParameter(v,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(v));return v}
+let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){document.getElementById('world').insertAdjacentHTML('afterend','<p style="position:absolute;top:35%;left:20%;background:#432;padding:12px">3D rendering could not start.</p>');throw Error(gl.getProgramInfoLog(prog))}gl.useProgram(prog);
+let buf=gl.createBuffer(),verts=[];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function tri(a,b,c,h){let v=b.map((x,i)=>x-a[i]),w=c.map((x,i)=>x-a[i]);let n=[v[1]*w[2]-v[2]*w[1],v[2]*w[0]-v[0]*w[2],v[0]*w[1]-v[1]*w[0]];let l=Math.hypot(...n)||1;let light=.48+.52*Math.abs((n[0]*.35+n[1]*.8+n[2]*.48)/l);let color=rgb(h).map(x=>x*light);for(let p of [a,b,c])verts.push(...p,...color)}
+function sharpBox(x,y,z,w,h,d,col){let p=[[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],[x-w/2,y+h,z-d/2],[x+w/2,y+h,z-d/2],[x+w/2,y+h,z+d/2],[x-w/2,y+h,z+d/2]];for(let [a,b,c,d] of [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]]){tri(p[a],p[b],p[c],col);tri(p[a],p[c],p[d],col)}}
+function box(x,y,z,w,h,d,col){
+if(Math.min(w,h,d)<.10 || Math.max(w,h,d)>5){sharpBox(x,y,z,w,h,d,col);return}
+let half=[w/2,h/2,d/2],center=[x,y+h/2,z],r=Math.min(.065,...half.map(v=>v*.42));
+function point(axis,sign,u,v){
+let a=(axis+1)%3,b=(axis+2)%3,p=[0,0,0];p[axis]=sign*half[axis];p[a]=u;p[b]=v;
+let q=p.map((n,k)=>Math.max(-half[k]+r,Math.min(half[k]-r,n)));
+let delta=p.map((n,k)=>n-q[k]),len=Math.hypot(...delta)||1;
+return q.map((n,k)=>center[k]+n+delta[k]*r/len);
+}
+for(let axis=0;axis<3;axis++)for(let sign of [-1,1]){
+let a=(axis+1)%3,b=(axis+2)%3;
+let grid=k=>[-half[k],-half[k]+r*.3,-half[k]+r,half[k]-r,half[k]-r*.3,half[k]];
+let us=grid(a),vs=grid(b);
+for(let j=0;j<5;j++)for(let k=0;k<5;k++){
+let p=point(axis,sign,us[j],vs[k]),q=point(axis,sign,us[j+1],vs[k]),t=point(axis,sign,us[j+1],vs[k+1]),v=point(axis,sign,us[j],vs[k+1]);
+tri(p,q,t,col);tri(p,t,v,col);
+}}
+}
+function cone(x,y,z,r,h,col,n=9){for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;tri([x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x,y+h,z],col)}}
+function ringForm(x,y,z,lower,upper,h,col,n=24){
+for(let i=0;i<n;i++){
+let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;
+let p=[x+lower*Math.cos(a),y,z+lower*Math.sin(a)],q=[x+lower*Math.cos(b),y,z+lower*Math.sin(b)];
+let r=[x+upper*Math.cos(b),y+h,z+upper*Math.sin(b)],v=[x+upper*Math.cos(a),y+h,z+upper*Math.sin(a)];
+tri(p,q,r,col);tri(p,r,v,col);
+}}
+function ball(x,y,z,r,col){
+let n=10,m=5;
+function pt(i,j){let a=i*2*Math.PI/n,b=-Math.PI/2+j*Math.PI/m;return [x+r*Math.cos(b)*Math.cos(a),y+r*Math.sin(b),z+r*Math.cos(b)*Math.sin(a)]}
+for(let j=0;j<m;j++)for(let i=0;i<n;i++){tri(pt(i,j),pt(i+1,j),pt(i+1,j+1),col);tri(pt(i,j),pt(i+1,j+1),pt(i,j+1),col)}
+}
+function star(x,y,z,r){
+let front=[],back=[];
+for(let i=0;i<10;i++){let a=Math.PI/2+i*Math.PI/5,rr=i%2?r*.43:r;front.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr,z+.035]);back.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr,z-.035])}
+for(let i=0;i<10;i++){let j=(i+1)%10;tri([x,y,z+.12],front[i],front[j],'#ffd479');tri([x,y,z-.10],back[j],back[i],'#df9f42');tri(front[i],back[i],back[j],'#eab352');tri(front[i],back[j],front[j],'#eab352')}
+}
+function ground(){let n=22;for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;tri([0,-.06,0],[Math.cos(a)*5,-.18,Math.sin(a)*5],[Math.cos(b)*5,-.18,Math.sin(b)*5],'#c5dcec')}}
+// Flattened, tapered sprays give the fir a layered silhouette.
+function sprig(x,y,z,a,len,width,drop,col){
+let dx=Math.cos(a),dz=Math.sin(a),sx=-dz,sz=dx;
+let at=(t,side,up)=>[x+dx*len*t+sx*width*side,y-drop*t+up,z+dz*len*t+sz*width*side];
+let root=at(0,0,0),l=at(.46,1,0),r=at(.46,-1,0),ridge=at(.38,0,width*.42),tip=at(1,0,0);
+tri(root,l,ridge,col);tri(root,ridge,r,col);tri(l,tip,ridge,col);tri(ridge,tip,r,col);
+tri(root,r,l,col);tri(l,r,tip,col);
+}
+function tree(x,z,k){
+box(x,0,z,.24*k,.65*k,.24*k,'#70513b');
+let shades=['#245b43','#29664b','#306d50','#347455','#286249'];
+for(let j=0;j<9;j++){
+let y=(.55+j*.35)*k,r=(1.22-j*.125)*k;
+cone(x,y-.10*k,z,r*.62,.77*k,'#204f3b',18);
+let count=12-Math.floor(j*.65);
+for(let n=0;n<count;n++){
+let a=n*2*Math.PI/count+j*1.73;
+let col=shades[(n*3+j)%shades.length],bx=x+Math.cos(a)*r*.13,bz=z+Math.sin(a)*r*.13;
+sprig(bx,y+.12*k,bz,a,r*.9,r*.22,.22*k,col);
+for(let t of [.33,.55,.72])for(let side of [-1,1]){
+let xx=bx+Math.cos(a)*r*t*.9,zz=bz+Math.sin(a)*r*t*.9;
+sprig(xx,y+.12*k-.22*k*t,zz,a+side*(.78-t*.35),r*(.42-t*.24),r*.085,.10*k,col);
+}
+}
+}
+}
+function ribbonBow(x,y,z){
+for(let side of [-1,1]){
+let prev=null;
+for(let i=0;i<=24;i++){
+let a=i*2*Math.PI/24,xx=x+side*.23*(1-Math.cos(a))*.5,yy=y+.105*Math.sin(a)+.045*(1-Math.cos(a));
+let pair=[[xx,yy,z-.038],[xx,yy,z+.038]];
+if(prev){tri(prev[0],prev[1],pair[1],'#e9b963');tri(prev[0],pair[1],pair[0],'#e9b963')}prev=pair;
+}
+}
+box(x,y-.035,z,.085,.075,.095,'#e5b25e');
+}
+let seed=17;function rand(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
+const ornamentColors=['#dcaa52','#ba443c','#55b99b','#659de4','#ba79cb'];
+const ornamentState=Array.from({length:12},(_,i)=>i%2);
+function ornamentPos(i){let a=i*2.399+1,y=.85+i*.18,r=(1.18-(y-.5)*.32)*1.15;return [Math.cos(a)*r,y*1.15,Math.sin(a)*r]}
+const secretPos=[-1.55,.34,.65];
+let staticVerts=null;
+function scene(open,t){verts=[];if(!staticVerts){seed=17;
+// Contemporary living room
+box(0,-.22,1,20,.21,20,'#a18a72');
+for(let i=-12;i<=12;i++)box(i*.62,-.006,1,.009,.006,18,'#816d58');
+box(0,0,-4.1,20,7,.2,'#c5b8a6');
+box(-7,0,1,.2,7,15,'#b7aa98');box(7,0,1,.2,7,15,'#b7aa98');
+box(0,0,-3.92,14,.12,.12,'#84725f');
+// Timber feature wall and recessed warm lighting
+box(0,.15,-3.88,5.3,4.6,.08,'#745541');
+for(let i=-20;i<=20;i++)box(i*.127,.18,-3.80,.091,4.52,.08,'#a37b58');
+box(-2.68,.15,-3.77,.035,4.6,.1,'#f0ce93');
+box(2.68,.15,-3.77,.035,4.6,.1,'#f0ce93');
+// Floating console and framed geometric art
+box(-4.6,.42,-3.48,2.6,.42,.75,'#75604d');
+box(-4.6,.84,-3.48,2.68,.07,.8,'#b39a7c');
+box(-4.6,1.35,-3.85,1.7,1.9,.09,'#675645');
+box(-4.6,1.43,-3.74,1.54,1.74,.03,'#d9c9ad');
+tri([-5.25,1.6,-3.70],[-3.95,1.6,-3.70],[-4.5,2.8,-3.70],'#897961');
+// Low sectional sofa
+box(4.4,.12,-1.9,2.8,.32,2.4,'#645849');
+box(4.4,.44,-1.9,2.8,.33,2.4,'#a99d8a');
+box(4.4,.76,-2.93,2.8,.62,.4,'#b5a995');
+box(3.12,.65,-1.9,.3,.48,2.4,'#b5a995');
+box(5.68,.65,-1.9,.3,.48,2.4,'#b5a995');
+for(let i=0;i<3;i++)box(3.56+i*.83,.77,-1.86,.79,.12,1.7,'#c0b4a1');
+// Neutral woven area rug
+box(0,-.008,.5,4.2,.035,5,'#867969');
+box(0,.026,.5,4.04,.012,4.84,'#b4a591');
+// Brushed metal floor lamp with a fabric shade
+ringForm(-2.45,.04,-1.15,.39,.36,.09,'#887151');
+ringForm(-2.45,.13,-1.15,.034,.034,2.05,'#b59a70');
+ringForm(-2.45,2.03,-1.15,.48,.32,.58,'#d8b988');
+ringForm(-2.45,2.02,-1.15,.49,.49,.035,'#927553');
+ringForm(-2.45,2.60,-1.15,.33,.33,.025,'#a1835f');
+// Console ceramics and a small stack of books
+ringForm(-4.95,.92,-3.38,.16,.22,.28,'#c5b79c');
+ringForm(-4.95,1.20,-3.38,.22,.09,.17,'#c5b79c');
+ringForm(-4.95,1.37,-3.38,.09,.09,.10,'#c5b79c');
+box(-4.13,.92,-3.32,.55,.055,.36,'#775342');
+box(-4.17,.98,-3.32,.51,.045,.34,'#d0bc9c');
+// Sofa cushions
+box(3.6,.91,-2.43,.55,.45,.24,'#8c705d');
+box(4.35,.91,-2.43,.55,.45,.24,'#c4ae92');
+box(5.12,.91,-2.43,.55,.45,.24,'#947962');
+// Woven rug border and fine threads
+for(let i=0;i<64;i++){
+let x=-1.96+i*.062;
+box(x,.041,.5,.009,.003,4.73,i%3?'#ad9b85':'#c0af98');
+}
+for(let z of [-1.82,2.82])box(0,.045,z,3.95,.008,.045,'#887660');
+for(let x of [-1.97,1.97])box(x,.045,.5,.045,.008,4.65,'#887660');
+// Built-in fireplace beneath the wall art
+box(-4.6,.05,-3.0,2.65,1.15,.66,'#66584a');
+box(-4.6,.23,-2.65,2.20,.77,.04,'#211a17');
+box(-4.6,1.18,-2.98,2.82,.11,.76,'#9a8064');
+box(-4.6,.04,-2.62,2.75,.12,.52,'#81705b');
+for(let i=0;i<3;i++)box(-5.25+i*.65,.24,-2.60,.54,.10,.16,'#563925');
+// Evergreen garland along the feature wall
+for(let i=0;i<=58;i++){
+let x=-6+i*.208,y=3.75-.15*Math.cos(x*2);
+ball(x,y,-3.65,.115,i%3?'#27664c':'#317d59');
+if(i%4===0)ball(x,y-.09,-3.49,.055,'#f2c573');
+}
+tree(0,0,1.15);
+star(0,4.15,0,.23);staticVerts=verts.slice();verts=[];
+}else{verts=[]}
+// Animated flames in the fireplace
+for(let i=0;i<11;i++){
+let x=-5.48+i*.17, h=.20+.16*(.5+.5*Math.sin((motionReduced?0:t)*.006+i*2.3));
+cone(x,.34,-2.58,.09,h,'#ff8c35',9);
+cone(x,.34,-2.56,.045,h*.67,'#ffdb7d',8);
+}
+
+for(let i=0;i<30;i++){let a=i*2.4,y=.78+(i/30)*2.15,r=(1.22-(y-.5)*.33)*1.15;ball(Math.cos(a)*r,y*1.15,Math.sin(a)*r,.085,(Math.sin((motionReduced?0:t)*.004+i*1.7)>0 ? ['#ffe293','#ff6856','#69e7b3','#7dbdff'][i%4] : ['#c78a36','#9f4336','#39896c','#466e99'][i%4]))}
+
+for(let i=0;i<12;i++){
+let a=i*2.399+1,y=.85+i*.18,r=(1.18-(y-.5)*.32)*1.15;
+ball(Math.cos(a)*r,y*1.15,Math.sin(a)*r,.105,ornamentColors[ornamentState[i]]);
+}
+// A small hidden brass bell beside the tree
+ringForm(-1.55,.12,.65,.18,.10,.23,'#c99a49',20);
+ringForm(-1.55,.11,.65,.19,.19,.035,'#e6bd68',20);
+ball(-1.55,.37,.65,.065,'#e5bd71');ball(-1.55,.12,.65,.045,'#a77938');
+let giftStart=verts.length;let z=1.85;box(0,0,z,.92,.58,.8,'#d95246');box(0,.005,z+.405,.17,.58,.015,'#ffd078');box(0,.01,z,.93,.57,.13,'#f3b952');
+let lift=open?Math.max(0,Math.min(1,(t-open-750)/850)):0;lift=lift*lift*(3-2*lift);
+box(-.18*lift,.57+lift*.86,z,.99,.16,.88,'#e76c57');box(-.18*lift,.735+lift*.86,z,.19,.025,.89,'#ffd078');ribbonBow(-.18*lift,.79+lift*.86,z);
+if(lift>.1)for(let i=0;i<14;i++){let a=i*2.4;ball(Math.cos(a)*lift*.7,.8+lift*(.2+(i%5)*.22),z+Math.sin(a)*lift*.4,.035,'#ffe09a')}
+if(open && t-open<750){let phase=(t-open)/750,shake=Math.sin(phase*70)*.035*(1-phase);
+for(let j=giftStart;j<verts.length;j+=6)verts[j]+=shake*(.5+verts[j+1]);}
+
+}
+// A modeled hand and phone in camera space.
+let handMesh=null;
+function ellipsoid(cx,cy,cz,rx,ry,rz,color,angle=0){
+let n=14,m=9,ca=Math.cos(angle),sa=Math.sin(angle);
+function p(i,j){let a=2*Math.PI*i/n,b=-Math.PI/2+Math.PI*j/m;
+let x=rx*Math.cos(b)*Math.cos(a),y=ry*Math.sin(b);
+return [cx+x*ca-y*sa,cy+x*sa+y*ca,cz+rz*Math.cos(b)*Math.sin(a)]}
+for(let j=0;j<m;j++)for(let i=0;i<n;i++){tri(p(i,j),p(i+1,j),p(i+1,j+1),color);tri(p(i,j),p(i+1,j+1),p(i,j+1),color)}
+}
+function makeHand(){
+let saved=verts;verts=[];
+let skin='#bd8264',lightSkin='#cc9474',shade='#a86e54';
+// Wrist, palm, and knitted sweater cuff
+ellipsoid(.61,-.66,1.10,.13,.27,.095,skin,.40);
+ellipsoid(.53,-.46,1.08,.16,.20,.085,skin,.20);
+ellipsoid(.68,-.82,1.11,.17,.23,.13,'#50424a',.38);
+ellipsoid(.65,-.72,1.11,.16,.075,.12,'#72616b',.38);
+// Fingers curl around the far edge of the phone.
+for(let i=0;i<4;i++){
+let y=-.48+i*.105;
+ellipsoid(.42,y,1.105,.15,.047,.049,i%2?lightSkin:skin,-.12);
+ellipsoid(.265,y+.008,1.045,.052,.048,.065,lightSkin,-.13);
+ellipsoid(.248,y+.01,.996,.027,.028,.012,'#d9a18b',-.13);
+}
+// Phone body, metal rim, glass and camera cutout
+box(.40,-.56,1.02,.32,.56,.052,'#777b83');
+box(.40,-.548,.992,.302,.534,.023,'#20242b');
+box(.40,-.526,.977,.272,.487,.009,'#25394e');
+box(.40,-.518,.970,.252,.463,.006,'#152332');
+box(.40,-.071,.963,.085,.014,.007,'#11151b');
+// Screen surface. The video texture is drawn on this quad when playing.
+tri([.274,-.518,.965],[.526,-.518,.965],[.526,-.055,.965],'#152332');
+tri([.274,-.518,.965],[.526,-.055,.965],[.274,-.055,.965],'#152332');
+// Thumb on the near edge and nail
+ellipsoid(.555,-.40,.973,.053,.145,.055,lightSkin,-.46);
+ellipsoid(.524,-.30,.959,.034,.060,.027,lightSkin,-.42);
+ellipsoid(.512,-.268,.934,.025,.043,.010,'#d9a18b',-.42);
+handMesh=new Float32Array(verts);verts=saved;
+}
+let phoneZoom=0,phoneTarget=0,phoneTimer=null,videoReady=false,frameDelta=1/60,previousFrame=0;
+
+const phoneHit=document.getElementById('phoneHit'),phoneVideo=document.getElementById('phoneVideo'),phoneExit=document.getElementById('phoneExit');
+let phoneTexture=gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,phoneTexture);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+phoneHit.onclick=()=>{
+if(phoneTarget)return;phoneTarget=1;phoneHit.hidden=true;clearTimeout(phoneTimer);
+phoneTimer=setTimeout(async()=>{
+if(!phoneTarget)return;
+phoneExit.hidden=false;
+try{phoneVideo.currentTime=0;await phoneVideo.play()}catch(e){
+console.warn('Local video playback failed:',e.message);
+}
+},motionReduced?30:900);
+};
+function closePhone(){
+if(!phoneTarget)return;
+phoneTarget=0;clearTimeout(phoneTimer);phoneVideo.pause();videoReady=false;phoneExit.hidden=true;document.dispatchEvent(new Event('phoneClosed'));
+phoneTimer=setTimeout(()=>{phoneHit.hidden=false},motionReduced?30:850);
+}
+phoneExit.onclick=closePhone;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhone()});
+function updatePhoneTexture(){
+if(phoneTarget && phoneVideo.readyState>=2 && !phoneVideo.paused){
+gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,phoneTexture);
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,phoneVideo);
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);videoReady=true;
+}
+gl.uniform1f(gl.getUniformLocation(prog,'videoAspect'),phoneVideo.videoWidth/phoneVideo.videoHeight||.544);gl.uniform1i(gl.getUniformLocation(prog,'phoneTexture'),0);
+gl.uniform1f(gl.getUniformLocation(prog,'videoReady'),videoReady?1:0);
+}
+let handBuffer=null;
+function drawHand(eye,f,r,u,t){
+if(!handMesh)makeHand();
+if(!handBuffer){handBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,handBuffer);gl.bufferData(gl.ARRAY_BUFFER,handMesh,gl.STATIC_DRAW)}
+gl.clear(gl.DEPTH_BUFFER_BIT);
+phoneZoom+=((phoneTarget-phoneZoom)*(1-Math.exp(-frameDelta*8)));
+gl.uniform1f(gl.getUniformLocation(prog,'phoneZoom'),phoneZoom);updatePhoneTexture();
+let pw=canvas.clientWidth,ph=canvas.clientHeight;
+let aspect= pw/ph,mt=Math.max(0,Math.min(1,(aspect-.65)/.35)),mobile=1-mt*mt*(3-2*mt),hs=1-.22*mobile;
+phoneHit.style.left=(50+(.40-Math.max(0,.9-aspect)*.32)*1.15/aspect/.97*50)+'%';
+phoneHit.style.top=(50-(-.2865-.055*mobile)*1.15/.97*50)+'%';
+phoneHit.style.width=(.252*hs*1.15/.97/aspect*50)+'%';
+phoneHit.style.height=(.463*hs*1.15/.97*50)+'%';
+gl.uniform1f(gl.getUniformLocation(prog,'foreground'),1);
+gl.bindBuffer(gl.ARRAY_BUFFER,handBuffer);
+gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);
+gl.drawArrays(gl.TRIANGLES,0,handMesh.length/6);
+gl.uniform1f(gl.getUniformLocation(prog,'foreground'),0);
+}
+const shafts=Array.from({length:7},(_,i)=>{let el=document.createElement('i');el.className='shaft';document.getElementById('shafts').append(el);return el});
+const ornamentButtons=ornamentState.map((_,i)=>{
+let b=document.createElement('button');b.className='ornamentHit';b.setAttribute('aria-label','Ring ornament '+(i+1));
+b.onclick=()=>{ornamentState[i]=(ornamentState[i]+1)%ornamentColors.length;let p=ornamentPos(i);if(soundOn&&audioCtx)spatialSound(660+(i%5)*100,.55,.055,...p)};
+document.getElementById('ornamentHits').append(b);return b;
+});
+let secretTimer;
+const secretHit=document.getElementById('secretHit'),secretMessage=document.getElementById('secretMessage');
+secretHit.onclick=()=>{
+if(soundOn&&audioCtx)[523,659,784,1047].forEach((f,i)=>setTimeout(()=>spatialSound(f,.6,.045,...secretPos),i*90));
+let r=secretHit.getBoundingClientRect();secretMessage.style.left=Math.max(100,Math.min(innerWidth-100,r.left+r.width/2))+'px';secretMessage.style.top=Math.max(55,r.top)+'px';secretMessage.hidden=false;
+clearTimeout(secretTimer);secretTimer=setTimeout(()=>secretMessage.hidden=true,3600);
+};
+const haloColors=['255,194,89','255,74,51','72,255,145','79,156,255'];
+const halos=Array.from({length:30},(_,i)=>{let el=document.createElement('i');el.className='halo';el.style.background='radial-gradient(circle,rgba('+haloColors[i%4]+',.85) 0%,rgba('+haloColors[i%4]+',.35) 19%,rgba('+haloColors[i%4]+',.12) 42%,transparent 70%)';document.getElementById('halos').append(el);return el});
+let yaw=0,goal=0,opened=0;document.getElementById('gift').addEventListener('click',()=>{opened=performance.now()});document.getElementById('reveal').addEventListener('close',()=>{opened=0});
+let down=null;canvas.addEventListener('pointerdown',e=>{down=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(down===null)return;goal=Math.max(-.55,Math.min(.55,goal-(e.clientX-down)*.003));down=e.clientX;document.dispatchEvent(new CustomEvent('guideLook',{detail:goal}))});canvas.addEventListener('pointerup',()=>down=null);canvas.addEventListener('pointercancel',()=>down=null);
+let staticBuffer=null,staticCount=0;
+let pos=gl.getAttribLocation(prog,'p'),color=gl.getAttribLocation(prog,'c');gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(color);gl.enable(gl.DEPTH_TEST);
+function render(t){frameDelta=previousFrame?Math.min(.05,Math.max(.001,(t-previousFrame)/1000)):1/60;previousFrame=t;let dpr=Math.min(devicePixelRatio||1,2),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);yaw+=(goal-yaw)*(1-Math.exp(-frameDelta*6));scene(opened,t);
+if(!staticBuffer){staticBuffer=gl.createBuffer();staticCount=staticVerts.length/6;gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(staticVerts),gl.STATIC_DRAW)}
+gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
+gl.uniform1f(gl.getUniformLocation(prog,'breathe'),motionReduced?0.0:t*.001*1.3);gl.uniform1f(gl.getUniformLocation(prog,'clock'),motionReduced?0:t*.001);gl.uniform1f(gl.getUniformLocation(prog,'yaw'),yaw);gl.uniform1f(gl.getUniformLocation(prog,'aspect'),w/h);let viewScale=Math.min(1,Math.max(.66,(w/h)/.8));gl.uniform1f(gl.getUniformLocation(prog,'viewScale'),viewScale);function drawBuffer(buffer,count){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,count)}
+drawBuffer(staticBuffer,staticCount);drawBuffer(buf,verts.length/6);
+let breath=motionReduced?0:t*.001*1.3;let eye=[Math.sin(breath)*.008,2.5+Math.sin(breath*1.3)*.012,3.5],f=[Math.sin(yaw),-.42,-Math.cos(yaw)];let len=Math.hypot(...f);f=f.map(x=>x/len);let r=[-f[2],0,f[0]],rl=Math.hypot(...r);r=r.map(x=>x/rl);let u=[-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]];const dot3=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
+drawHand(eye,f,r,u,t);
+shafts.forEach((el,i)=>{
+let p=[Math.sin(i*2.1)*.55,1.1+i*.44,.5],d=p.map((v,k)=>v-eye[k]),dep=dot3(d,f);
+if(dep<=0){el.style.display='none';return}el.style.display='block';
+el.style.left=(50+dot3(d,r)*1.15*viewScale/(w/h)/dep*50)+'%';el.style.top=(50-dot3(d,u)*1.15*viewScale/dep*50)+'%';
+el.style.transform='translateX(-50%) rotate('+(-55+i*18)+'deg)';el.style.opacity=motionReduced?.28:.28+.08*Math.sin(t*.002+i);
+});
+function projectPoint(p,el){
+let d=p.map((v,k)=>v-eye[k]),dep=dot3(d,f);
+if(dep<=0){el.style.visibility='hidden';return}
+let x=50+dot3(d,r)*1.15*viewScale/(w/h)/dep*50,y=50-dot3(d,u)*1.15*viewScale/dep*50;
+el.style.visibility=x<1||x>99||y<1||y>99?'hidden':'visible';el.style.left=x+'%';el.style.top=y+'%';
+}
+ornamentButtons.forEach((el,i)=>{let p=ornamentPos(i);if(p[2]<-.12){el.style.visibility='hidden';return}projectPoint(p,el)});
+projectPoint(secretPos,secretHit);
+halos.forEach((el,i)=>{let a=i*2.4,y=.78+(i/30)*2.15,rad=(1.22-(y-.5)*.33)*1.15;let x=Math.cos(a)*rad,zz=Math.sin(a)*rad;let d=[x-eye[0],y*1.15-eye[1],zz-eye[2]],dep=dot3(d,f);if(dep<=0||zz<-.15){el.style.display='none';return}el.style.display='block';el.style.left=(50+dot3(d,r)*1.15*viewScale/(w/h)/dep*50)+'%';el.style.top=(50-dot3(d,u)*1.15*viewScale/dep*50)+'%';el.style.opacity=.6+.35*Math.sin((motionReduced?0:t)*.004+i*1.7)});
+let d=[-eye[0],.4-eye[1],1.85-eye[2]],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),z=dot(d,f);let btn=document.getElementById('gift');btn.style.width=(100*.92*1.15*viewScale/(z*(w/h)*2)*1.18)+'%';btn.style.height=(100*.9*1.15*viewScale/(z*2)*1.18)+'%';btn.style.left=(50+dot(d,r)*1.15*viewScale/(w/h)/z*50)+'%';btn.style.top=(50-dot(d,u)*1.15*viewScale/z*50)+'%';requestAnimationFrame(render)}
+requestAnimationFrame(render);
+})();
+</script>
+<script>
+let audioCtx, soundOn=true, musicTimer;
+
+function tone(freq,when,dur=.5,vol=.045){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(vol,when+.015);g.gain.exponentialRampToValueAtTime(.0001,when+dur);o.connect(g);g.connect(audioCtx.destination);o.start(when);o.stop(when+dur+.02)}
+function spatialSound(freq,dur,volume,x,y,z,type='sine'){
+if(!soundOn||!audioCtx)return;
+let now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain(),pan=audioCtx.createPanner();
+o.type=type;o.frequency.value=freq;pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=2;
+pan.positionX.value=x;pan.positionY.value=y;pan.positionZ.value=z;
+audioCtx.listener.positionX.value=0;audioCtx.listener.positionY.value=2.5;audioCtx.listener.positionZ.value=3.5;
+g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(volume,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+o.connect(g);g.connect(pan);pan.connect(audioCtx.destination);o.start(now);o.stop(now+dur+.02);
+o.onended=()=>{o.disconnect();g.disconnect();pan.disconnect()};
+}
+let crackleBuffer;
+function fireCrackle(){
+if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
+if(!crackleBuffer){
+let n=Math.floor(audioCtx.sampleRate*.35);crackleBuffer=audioCtx.createBuffer(1,n,audioCtx.sampleRate);
+let data=crackleBuffer.getChannelData(0);
+for(let i=0;i<n;i++){let t=i/audioCtx.sampleRate;data[i]=(Math.random()*2-1)*Math.exp(-t*18)*(Math.random()<.035?2:.28)}
+}
+let src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain(),pan=audioCtx.createPanner();
+src.buffer=crackleBuffer;filter.type='lowpass';filter.frequency.value=600+Math.random()*1400;
+gain.gain.value=(document.getElementById('phoneVideo').paused&&!document.getElementById('reveal').open?1:.22)*(.12+Math.random()*.12);pan.panningModel='HRTF';pan.positionX.value=-4.6;pan.positionY.value=.9;pan.positionZ.value=-3;
+src.connect(filter);filter.connect(gain);gain.connect(pan);pan.connect(audioCtx.destination);
+src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect();pan.disconnect()};src.start();
+}
+setInterval(()=>{if(Math.random()<.78)fireCrackle()},260);
+document.getElementById('gift').addEventListener('click',()=>{[392,523,659].forEach((f,i)=>setTimeout(()=>spatialSound(f,.55,.04,0,.7,1.85),i*130))});
+const melody=[659,659,659,0,659,659,659,0,659,784,523,587,659,0,0,0];let beat=0;
+function tick(){if(!soundOn||!document.getElementById('phoneVideo').paused||document.getElementById('reveal').open)return;let f=melody[beat++%melody.length];if(f){tone(f,audioCtx.currentTime,.45,.035);tone(f*2,audioCtx.currentTime,.23,.012)}}
+function startSound(){
+if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}}
+if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+if(!musicTimer){musicTimer=setInterval(()=>{if(audioCtx.state==='running')tick()},330)}
+}
+startSound();
+document.addEventListener('pointerdown',startSound,{passive:true});
+document.addEventListener('keydown',startSound);
+
+</script>
+<script>
+const gift=document.getElementById('gift'),dialog=document.getElementById('reveal');
+const screen=dialog.querySelector('.screen');
+screen.innerHTML='';
+let timer=null,launchTimer=null,player=null;
+function burst(){
+const magic=document.getElementById('magic'),rect=gift.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height*.25;
+const beam=document.createElement('i');beam.className='beam';beam.style.left=x+'px';beam.style.top=y+'px';magic.append(beam);setTimeout(()=>beam.remove(),1900);
+for(let i=0;i<85;i++){let el=document.createElement('i');el.className='confetti';el.style.left=x+'px';el.style.top=y+'px';el.style.background=['#ffd477','#fa6155','#6be9bb','#80baff','#fff0c2'][i%5];el.style.setProperty('--dx',(Math.random()-.5)*Math.min(innerWidth*.8,650)+'px');el.style.setProperty('--dy',-(60+Math.random()*Math.min(innerHeight*.65,420))+'px');el.style.setProperty('--dur',(1.2+Math.random()*1.3)+'s');magic.append(el);setTimeout(()=>el.remove(),2700)}
+}
+function placeFloating(){
+let r=gift.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.25;
+let width=Math.min(340,innerWidth*.86,innerHeight*.62),estimated=width;
+let left=Math.max(8,Math.min(innerWidth-width-8,cx-width/2));
+let top=Math.max(8,Math.min(innerHeight-estimated-8,cy-estimated-24));
+dialog.style.left=left+'px';dialog.style.top=top+'px';
+dialog.style.setProperty('--rise-x',(cx-(left+width/2))+'px');
+dialog.style.setProperty('--rise-y',(cy-(top+estimated))+'px');
+}
+function gather(){
+let r=gift.getBoundingClientRect(),el=document.createElement('i');el.className='gather';el.style.left=(r.left+r.width/2)+'px';el.style.top=(r.top+r.height*.25)+'px';document.getElementById('magic').append(el);setTimeout(()=>el.remove(),1700);
+if(soundOn&&audioCtx){let now=audioCtx.currentTime;[220,247,294,330,392,440].forEach((f,i)=>tone(f,now+i*.23,.42,.025))}
+}
+function finalFlash(){let el=document.createElement('i');el.className='flash';document.getElementById('magic').append(el);setTimeout(()=>el.remove(),700)}
+function loadVideo(){
+if(!dialog.open)return;
+screen.innerHTML='';
+player=document.createElement('iframe');
+player.title='Christmas video on YouTube';
+player.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+player.referrerPolicy='strict-origin-when-cross-origin';
+player.allowFullscreen=true;
+player.src='https://www.youtube.com/embed/BLLfrHm6jKM?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+screen.append(player);
+}
+function resetScreen(){
+if(player){player.remove();player=null}
+screen.innerHTML='';
+}
+function revealSequence(){
+clearTimeout(launchTimer);resetScreen();burst();
+launchTimer=setTimeout(()=>{finalFlash();launchTimer=setTimeout(loadVideo,650)},2200);
+}
+gift.onclick=()=>{
+if(dialog.open||timer)return;
+gather();gift.classList.add('open');document.getElementById('hint').textContent='✦  SURPRISE!  ✦';
+timer=setTimeout(()=>{timer=null;placeFloating();dialog.show();revealSequence()},1650);
+};
+window.addEventListener('resize',()=>{if(dialog.open)placeFloating()});
+document.getElementById('exitVideo').onclick=()=>dialog.close();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.open)dialog.close()});
+dialog.addEventListener('close',()=>{
+clearTimeout(launchTimer);clearTimeout(timer);timer=null;resetScreen();
+gift.classList.remove('open');document.getElementById('hint').textContent='✦  TAP THE PRESENT TO OPEN  ✦';
+});
+gift.addEventListener('click',()=>{if(dialog.open)dialog.close()});
+</script><script>
+(()=>{
+const guide=document.getElementById('guide'),title=document.getElementById('guideTitle'),body=document.getElementById('guideText'),count=document.getElementById('guideCount'),pips=document.getElementById('guidePips');
+const gift=document.getElementById('gift'),phone=document.getElementById('phoneHit'),reveal=document.getElementById('reveal'),exitPhone=document.getElementById('phoneExit'),video=document.getElementById('phoneVideo');
+let step=0,left=false,right=false,hideTimer;
+const marker=document.getElementById('objectiveMarker'),markerLabel=document.getElementById('objectiveLabel'),coach=document.getElementById('gestureCoach');
+const exitVideo=document.getElementById('exitVideo');
+function updateObjective(){
+coach.hidden=step!==0;
+document.getElementById('lookLeft').classList.toggle('done',left);
+document.getElementById('lookLeft').textContent=left?'✓ LEFT':'← LEFT';
+document.getElementById('lookRight').classList.toggle('done',right);
+document.getElementById('lookRight').textContent=right?'RIGHT ✓':'RIGHT →';
+let target=null,label='';
+if(step===1){target=gift;label='Open present'}
+if(step===2&&reveal.open){target=exitVideo;label='Close video'}
+if(step===3){target=phone;label='Open phone'}
+if(step===4&&!exitPhone.hidden){target=exitPhone;label='Exit phone'}
+if(!target||target.hidden){marker.hidden=true;return}
+let r=target.getBoundingClientRect();
+if(!r.width||!r.height||r.right<0||r.left>innerWidth){marker.hidden=true;return}
+let pad=target===gift||target===phone?5:3;
+marker.style.left=(r.left-pad)+'px';marker.style.top=(r.top-pad)+'px';
+marker.style.width=(r.width+pad*2)+'px';marker.style.height=(r.height+pad*2)+'px';
+markerLabel.textContent=label;marker.classList.toggle('below',r.top<55);
+marker.hidden=false;
+}
+
+const stages=[
+['Look around',matchMedia('(pointer: coarse)').matches?'Swipe left and right to explore the room.':'Drag left and right to explore the room.'],
+['Open the present','Click the gift beneath the tree.'],
+['Watch the surprise','When the video ends, press × to close it.'],
+['Check your phone','Click the phone in your hand to zoom in.'],
+['Return to the room','Press × to exit the phone video.'],
+['Tutorial complete!','You’re free to explore. Merry Christmas!']
+];
+function show(n){
+if(n<step)return;step=n;
+if(n===5){marker.hidden=true;coach.hidden=true;guide.hidden=true;gift.classList.remove('guideTarget');phone.classList.remove('guideTarget');clearTimeout(hideTimer);return}
+document.getElementById('swipeHint').hidden=n!==0;
+title.textContent=stages[n][0];body.textContent=stages[n][1];count.textContent=n===5?'COMPLETE':(n+1)+' / 5';
+pips.innerHTML='';for(let i=0;i<5;i++){let el=document.createElement('i');if(i<=n)el.className='done';pips.append(el)}
+gift.classList.remove('guideTarget');phone.classList.remove('guideTarget');
+guide.hidden=false;guide.classList.remove('pulse');void guide.offsetWidth;guide.classList.add('pulse');
+clearTimeout(hideTimer);if(n===5)hideTimer=setTimeout(()=>{guide.hidden=true},4500);
+}
+show(0);
+// Clip the guide where the foreground phone occludes it.
+function guideDepth(){
+if(guide.hidden){marker.hidden=true;coach.hidden=true;return}
+updateObjective();
+if(!guide.hidden){
+let g=guide.getBoundingClientRect(),p=phone.getBoundingClientRect();
+if(phone.hidden){
+let h=innerHeight*.78*1.21,w=innerHeight*.4245*1.27;
+p={left:(innerWidth-w)/2,right:(innerWidth+w)/2,top:(innerHeight-h)/2,bottom:(innerHeight+h)/2};
+}
+let l=Math.max(0,p.left-g.left),r=Math.min(g.width,p.right-g.left);
+let t=Math.max(0,p.top-g.top),b=Math.min(g.height,p.bottom-g.top);
+if(r>l&&b>t){
+guide.style.clipPath='path(evenodd, "M 0 0 H '+g.width+' V '+g.height+' H 0 Z M '+l+' '+t+' H '+r+' V '+b+' H '+l+' Z")';
+}else guide.style.clipPath='none';
+}
+requestAnimationFrame(guideDepth);
+}
+requestAnimationFrame(guideDepth);
+
+document.addEventListener('guideLook',e=>{
+if(step!==0)return;
+if(e.detail<-.26)left=true;if(e.detail>.26)right=true;
+if(left&&right)show(1);
+else body.textContent=left?'Now swipe or drag to look right.':right?'Now swipe or drag to look left.':stages[0][1];
+});
+new MutationObserver(()=>{if(reveal.open&&step<=1)show(2)}).observe(reveal,{attributes:true,attributeFilter:['open']});
+reveal.addEventListener('close',()=>{if(step===2)show(3)});
+phone.addEventListener('click',()=>{if(step===3)show(4)});
+exitPhone.addEventListener('click',()=>{if(step===4)show(5)});
+document.addEventListener('phoneClosed',()=>{if(step===4)show(5)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&step===4)show(5)});
+video.addEventListener('ended',()=>{if(step===4)body.textContent='Video finished. Press × to return to the room.'});
+window.addEventListener('message',e=>{
+if(e.origin!=='https://www.youtube.com'||step!==2)return;
+let data=e.data;try{if(typeof data==='string')data=JSON.parse(data)}catch{return}
+if((data?.event==='onStateChange'&&data.info===0)||(data?.event==='infoDelivery'&&data.info?.playerState===0))
+body.textContent='Video finished. Press × to return to the room.';
+});
+})();
+</script>
+</body></html>
